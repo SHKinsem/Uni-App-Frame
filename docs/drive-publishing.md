@@ -28,8 +28,10 @@ folder and the catalog link; `tools/drive.py logout` removes the local credentia
 
 ### Cloud and CI sessions
 
-Ephemeral machines lose the credential file. `login` and `init` print two values;
-store them in the environment's secret settings instead:
+Ephemeral machines lose the credential file. Obtain the refresh token from the
+owner-only login credential file on a trusted machine and provision it through
+the CI secret manager. Never paste it into a chat or emit it in logs. The login
+command does not print the token. Configure these values:
 
 | Variable | Meaning |
 | --- | --- |
@@ -62,10 +64,9 @@ by design; a key backup must be restricted to its owner.
 
 ## Framework maintainer: the OAuth client (once per framework, not per publisher)
 
-`uni_frame/drive_client.json` holds the framework-wide OAuth client. For installed
-apps Google does not treat this client secret as confidential, so it is committed.
-A fork may use its own client through `UNI_FRAME_DRIVE_CLIENT_ID` and
-`UNI_FRAME_DRIVE_CLIENT_SECRET`.
+`uni_frame/drive_client.json` is an empty setup template. Configure your own
+client through `UNI_FRAME_DRIVE_CLIENT_ID` and
+`UNI_FRAME_DRIVE_CLIENT_SECRET` outside the checkout. Do not commit credentials.
 
 To create it in the Google Cloud console:
 
@@ -75,7 +76,7 @@ To create it in the Google Cloud console:
    *In production*. (In *Testing* status Google expires refresh tokens after 7
    days. `drive.file` is a non-sensitive scope, so no verification review is needed.)
 3. **Credentials → Create OAuth client ID**, type **TVs and Limited Input devices**.
-4. Put the client ID and secret into `uni_frame/drive_client.json` and commit.
+4. Supply the client ID and secret to the trusted publisher environment.
 
 ## Migrating a folder created with another tool
 

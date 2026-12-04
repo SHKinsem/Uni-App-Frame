@@ -99,6 +99,33 @@ class DriveAuthTests(unittest.TestCase):
                 self.assertEqual(modules[0].default_folder(), expected)
                 self.assertEqual(modules[1].default_folder(), expected)
 
+    def test_cli_login_never_prints_refresh_token(self):
+        import importlib.util
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        root = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location('drive_cli', root / 'tools' / 'drive.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        output = StringIO()
+        token = 'test-secret-not-for-console'
+        with patch.dict('os.environ', self.env, clear=True), \
+             patch.object(drive_auth, 'device_login', return_value=({'refresh_token': token}, 'access')), \
+             redirect_stdout(output):
+            module.login(None)
+        self.assertNotIn(token, output.getvalue())
+        self.assertEqual(drive_auth.refresh_token(self.env), token)
+
+    def test_credentials_are_private_after_replacing_existing_file(self):
+        path = drive_auth.credential_path(self.env)
+        path.write_text('{}')
+        path.chmod(0o644)
+        drive_auth.save({'refresh_token': 'replacement'}, self.env)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        self.assertEqual(drive_auth.refresh_token(self.env), 'replacement')
+
     def test_secret_file_detection(self):
         for name in ['publisher.pem', 'host.keystore', 'apk-signing.properties', 'x.JKS']:
             self.assertTrue(looks_secret(name), name)

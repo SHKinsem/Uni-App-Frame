@@ -14,7 +14,7 @@ Resolution order for a publish run:
 import json
 import os
 from pathlib import Path
-import stat
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -75,12 +75,14 @@ def _post(url, fields, opener=None):
 
 def save(record, environ=os.environ):
     path = credential_path(environ)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix('.tmp')
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
-    with os.fdopen(descriptor, 'w') as output:
-        json.dump(record, output, indent=2)
-    os.replace(temporary, path)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    descriptor, temporary = tempfile.mkstemp(prefix='.drive-credentials-', dir=path.parent)
+    try:
+        with os.fdopen(descriptor, 'w') as output:
+            json.dump(record, output, indent=2)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
     return path
 
 

@@ -6,8 +6,8 @@
   python3 tools/drive.py status           # show folder and sign-in state
   python3 tools/drive.py logout
 
-Cloud/CI sessions are ephemeral: copy the two values printed by `login`/`init`
-(UNI_FRAME_DRIVE_REFRESH_TOKEN, UNI_FRAME_DRIVE_FOLDER) into the environment's secret storage.
+For ephemeral cloud/CI sessions, provision the refresh token through a secret
+store. The login command never writes it to console logs.
 """
 import argparse
 import os
@@ -36,8 +36,7 @@ def login(args):
         record['folder'] = previous['folder']
     path = drive_auth.save(record)
     print(f'Signed in. Credentials saved to {path} (owner-only).')
-    print('For cloud/CI secret storage:')
-    print('  UNI_FRAME_DRIVE_REFRESH_TOKEN=' + record['refresh_token'])
+    print('For cloud/CI, configure UNI_FRAME_DRIVE_REFRESH_TOKEN through a secret store; do not print the token in CI.')
 
 
 def init(args):
